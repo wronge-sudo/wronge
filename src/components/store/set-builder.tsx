@@ -10,6 +10,7 @@ import { DELIVERY_CITY } from "@/config/delivery";
 import { PACKAGE_LOOKS, PACKAGE_NAME, PACKAGE_PIECES } from "@/config/package";
 import { cn, taka } from "@/lib/format";
 import { useCart } from "@/store/cart";
+import { trackAddToCart } from "@/lib/tracking/client";
 import { buttonClass } from "@/components/ui/button";
 import { BuildGallery, GALLERY_SIZES } from "./build-gallery";
 import { BLANK_PANEL_CROP } from "./jacket-back";
@@ -139,6 +140,7 @@ export function SetBuilder({
   function addSet() {
     if (!size) return;
     addToCart({ size });
+    trackAddToCart({ size, qty: 1, unitPrice: settings.jacket_price });
     setAdded(true);
   }
 

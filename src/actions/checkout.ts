@@ -1,5 +1,7 @@
 "use server";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
+import { cookies, headers } from "next/headers";
 import { createServiceClient, isServiceConfigured } from "@/lib/supabase/admin";
 import { DEFAULT_SETTINGS } from "@/config/defaults";
 import { DELIVERY_CITY, courierById, paymentSplit } from "@/config/delivery";
@@ -8,6 +10,7 @@ import { checkoutSchema } from "@/lib/validation";
 import { normalizeBdPhone } from "@/lib/format";
 import { lineTitle, priceCart, unitPrice, type CartLine } from "@/lib/pricing";
 import { ipHash } from "@/lib/request";
+import { isGaServerConfigured, trackServerPurchase } from "@/lib/tracking/server";
 import type { Panel, StoreSettings } from "@/lib/types";
 
 export type CheckoutResult =
@@ -25,6 +28,8 @@ export type CheckoutResult =
       phone: string;
       name: string;
       items: { title: string; qty: number; lineTotal: number; panels: string[] }[];
+      /** True when the server sent the GA4 purchase, so the browser must not send it again. */
+      gaServerPurchase: boolean;
     }
   | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
@@ -156,6 +161,35 @@ export async function placeOrder(input: unknown): Promise<CheckoutResult> {
   updateTag("sizes");
   if (included.length) updateTag("panels");
 
+  // ── Tracking (never blocks or breaks the order) ──
+  const gaServerPurchase = isGaServerConfigured();
+  try {
+    const [h, c] = await Promise.all([headers(), cookies()]);
+    const clientIp = (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim() || undefined;
+    const purchase = {
+      orderNumber: row.new_order_number as string,
+      subtotal: totals.subtotal,
+      delivery: totals.delivery,
+      lines: items.map((i) => ({ size: i.size, qty: i.quantity, unitPrice: i.unit_price })),
+      phone,
+      email: data.email || null,
+      name: data.name,
+      district: data.district,
+      clientIp,
+      userAgent: h.get("user-agent") ?? undefined,
+      fbp: c.get("_fbp")?.value,
+      fbc: c.get("_fbc")?.value,
+      eventSourceUrl: h.get("referer") ?? undefined,
+      gaClientId: data.tracking?.gaClientId,
+      gaSessionId: data.tracking?.gaSessionId,
+      gaCookie: c.get("_ga")?.value,
+    };
+    // after(): runs once the response is sent, so the customer never waits for Meta/Google.
+    after(() => trackServerPurchase(purchase));
+  } catch (e) {
+    console.error("tracking setup failed", row.new_order_number, e);
+  }
+
   return {
     ok: true,
     orderNumber: row.new_order_number,
@@ -173,5 +207,6 @@ export async function placeOrder(input: unknown): Promise<CheckoutResult> {
       lineTotal: i.line_total,
       panels: ["Blank denim panel", ...i.panels.map((p) => p.name)],
     })),
+    gaServerPurchase,
   };
 }

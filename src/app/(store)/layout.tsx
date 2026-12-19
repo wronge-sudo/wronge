@@ -6,6 +6,7 @@ import { Header, HeaderWithPath } from "@/components/store/header";
 import { Footer } from "@/components/store/footer";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { StoreDataProvider } from "@/components/store/store-data";
+import { TrackingScripts } from "@/components/analytics/tracking-scripts";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [settings, sizes, panels] = await Promise.all([getSettings(), getSizes(), getPanels()]);
@@ -27,6 +28,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </main>
       <Footer settings={settings} />
       <CartDrawer />
+      <TrackingScripts />
     </StoreDataProvider>
   );
 }

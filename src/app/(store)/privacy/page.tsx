@@ -14,7 +14,8 @@ export default function PrivacyPage() {
           <li><strong>Custom panels:</strong> images you upload to be printed.</li>
           <li><strong>Messages and reviews:</strong> anything you send us through the contact or review forms.</li>
           <li><strong>Newsletter:</strong> your email address, if you sign up.</li>
-          <li><strong>Technical:</strong> a one-way scrambled version of your IP address, used only to stop spam and fake orders.</li>
+          <li><strong>Technical:</strong> a one-way scrambled version of your IP address, used to stop spam and fake orders.</li>
+          <li><strong>Analytics and advertising:</strong> we use the Meta Pixel and Google Analytics, which set cookies in your browser and record the pages you visit and the orders you place. When you place an order we also send Meta a scrambled (hashed) copy of your phone number, email and name, and your IP address and browser type, so we can measure our Facebook and Instagram ads. Meta and Google handle this data under their own privacy policies.</li>
         </ul>
       </section>
       <section>

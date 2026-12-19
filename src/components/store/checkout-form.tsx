@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Info, Loader2, Lock, Phone } from "lucide-react";
 import { placeOrder } from "@/actions/checkout";
 import { COURIERS, DELIVERY_CITY, PAYMENT_SHORT, ZONE_LABEL, paymentSplit, type CourierId } from "@/config/delivery";
@@ -11,6 +11,7 @@ import { cn, taka } from "@/lib/format";
 import type { DeliveryZone } from "@/lib/types";
 import { useCart } from "@/store/cart";
 import { useMounted } from "@/lib/use-mounted";
+import { getGaIds, trackInitiateCheckout, trackPurchase, type TrackLine } from "@/lib/tracking/client";
 import { buttonClass } from "@/components/ui/button";
 import { CartLines } from "./cart-lines";
 import { useStoreData } from "./store-data";
@@ -49,6 +50,25 @@ export function CheckoutForm() {
   const [courierId, setCourierId] = useState<CourierId | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const checkoutTracked = useRef(false);
+  const gaIds = useRef<{ gaClientId?: string; gaSessionId?: string }>({});
+
+  useEffect(() => {
+    if (!mounted || checkoutTracked.current || lines.length === 0 || !settings.orders_enabled) return;
+    const trackLines: TrackLine[] = lines.map((l) => ({ size: l.size, qty: l.qty, unitPrice: settings.jacket_price }));
+    // Give the afterInteractive base scripts a moment to define fbq/gtag.
+    // The guard is set inside the timer so React Strict Mode's mount → cleanup → mount in dev doesn't swallow the event.
+    const t = setTimeout(() => {
+      checkoutTracked.current = true;
+      trackInitiateCheckout(trackLines);
+      getGaIds().then((ids) => {
+        gaIds.current = ids;
+      });
+    }, 800);
+    return () => clearTimeout(t);
+    // Fire once per visit to the checkout page, not on every bag edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
 
   if (!mounted) return <div className="h-96 animate-pulse rounded-3xl bg-paper-2" />;
 
@@ -83,6 +103,7 @@ export function CheckoutForm() {
       note: String(f.get("note") ?? ""),
       website: String(f.get("website") ?? ""),
       lines,
+      tracking: gaIds.current,
     };
     start(async () => {
       try {
@@ -93,6 +114,17 @@ export function CheckoutForm() {
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
+        trackPurchase({
+          orderNumber: res.orderNumber,
+          subtotal: res.subtotal,
+          delivery: res.delivery,
+          gaServerPurchase: res.gaServerPurchase,
+          lines: lines.map((l, i) => ({
+            size: l.size,
+            qty: l.qty,
+            unitPrice: res.items[i] ? Math.round(res.items[i].lineTotal / Math.max(1, res.items[i].qty)) : settings.jacket_price,
+          })),
+        });
         try {
           sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(res));
         } catch {}
