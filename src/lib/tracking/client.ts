@@ -41,6 +41,8 @@ function fbq(...args: unknown[]) {
 function gtag(...args: unknown[]) {
   if (typeof window === "undefined" || !GA_MEASUREMENT_ID || typeof window.gtag !== "function") return;
   try {
+    // DebugView: the current gtag build ignores `debug_mode` set in `config` (and in `set`), but honours it per event.
+    if (TRACKING_DEBUG && args[0] === "event") args[2] = { ...((args[2] as Record<string, unknown> | undefined) ?? {}), debug_mode: true };
     window.gtag(...args);
     log("ga4", ...args);
   } catch {}
