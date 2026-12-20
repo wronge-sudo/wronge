@@ -26,6 +26,12 @@ export const checkoutSchema = z.object({
   note: z.string().trim().max(300).optional().or(z.literal("")),
   website: z.string().max(0).optional(), // honeypot — must stay empty
   lines: z.array(cartLineSchema).min(1, "Your bag is empty").max(20),
+  tracking: z
+    .object({
+      gaClientId: z.string().max(100).optional(),
+      gaSessionId: z.string().max(100).optional(),
+    })
+    .optional(),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ShoppingBag } from "lucide-react";
 import { taka } from "@/lib/format";
 import { useCart } from "@/store/cart";
+import { trackAddToCart } from "@/lib/tracking/client";
 import { buttonClass } from "@/components/ui/button";
 import { QtyStepper } from "./qty-stepper";
 import { SizeGuideButton } from "./size-guide";
@@ -22,6 +23,7 @@ export function JacketBuy() {
       return;
     }
     add({ size, qty });
+    trackAddToCart({ size, qty, unitPrice: settings.jacket_price });
   }
 
   return (

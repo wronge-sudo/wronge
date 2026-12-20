@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { PACKAGE_PIECES } from "@/config/package";
 import { taka } from "@/lib/format";
 import { useCart } from "@/store/cart";
+import { trackAddToCart } from "@/lib/tracking/client";
 import { buttonClass } from "@/components/ui/button";
 import { QtyStepper } from "@/components/store/qty-stepper";
 import { SizePicker } from "@/components/store/size-picker";
@@ -29,6 +30,7 @@ export function OrderBar({ size, onSizeChange }: { size: string | null; onSizeCh
       return;
     }
     add({ size, qty });
+    trackAddToCart({ size, qty, unitPrice: settings.jacket_price });
     setOpen(false);
     startTransition(() => router.push("/checkout"));
   }

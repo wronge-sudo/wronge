@@ -10,6 +10,7 @@ import { Container } from "@/components/ui/section";
 import { Arrow, LinkButton } from "@/components/ui/button";
 import { FaqList } from "@/components/ui/faq-list";
 import { SetConfigurator } from "@/components/home/set-configurator";
+import { TrackViewContent } from "@/components/analytics/track-view-content";
 import { LookCarousel } from "@/components/home/look-carousel";
 import { VibeCarousel, type VibeGroup } from "@/components/home/vibe-carousel";
 import { ReviewWall, type WallItem } from "@/components/home/review-wall";
@@ -122,6 +123,7 @@ export default async function HomePage() {
 
       {/* ───────────── THE SET ───────────── */}
       <section className="bg-sand px-3 py-10 sm:px-5 sm:py-14">
+        <TrackViewContent />
         <SetConfigurator art={art} />
       </section>
 

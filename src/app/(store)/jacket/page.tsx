@@ -10,6 +10,7 @@ import { FaqList } from "@/components/ui/faq-list";
 import { getFaqs } from "@/config/faq";
 import { JacketGallery } from "@/components/store/jacket-gallery";
 import { JacketBuy } from "@/components/store/jacket-buy";
+import { TrackViewContent } from "@/components/analytics/track-view-content";
 import { SizeGuideTable } from "@/components/store/size-guide";
 
 export const metadata: Metadata = {
@@ -46,6 +47,7 @@ export default async function JacketPage() {
             panel for a statement. Same jacket, a different jacket.
           </p>
           <div className="mt-8">
+            <TrackViewContent />
             <JacketBuy />
           </div>
 
